@@ -109,3 +109,11 @@ tail -f log.txt
 3. Band karne ke liye: `pkill -f autopost.js`
 4. `auth/` folder delete na karein, warna dobara QR scan karna padega
 5. Phone reboot hone par script khud start nahi hogi, dobara `nohup` wali line chalayein (ya Termux:Boot app use karein)
+
+## Agar "bad-request" ya "Connection closed (515)" aaye
+
+1. `git pull` karein (ab script Baileys 7.2.0 par hai, jis mein WhatsApp ka naya protocol fix hai)
+2. `npm install` dobara chalayein
+3. Pehli dafa QR scan ke baad "515" aana normal hai, script khud reconnect karti hai
+4. Channel JID invite se nahi mile to `.env` mein `CHANNEL_JID=1203...@newsletter` rakh dein
+5. Pehle chal rahi script band karein: `pkill -f autopost.js`

@@ -160,13 +160,74 @@ async function connect({ quiet = false } = {}) {
   return sock;
 }
 
-async function resolveJid(sock, invite) {
+async function resolveJid(sock, invite, cfg) {
+  // 1) explicit JID (env or posts.json) is the most reliable route
+  const explicit = process.env.CHANNEL_JID || (cfg && cfg.channelJid);
+  if (explicit) {
+    log('Channel JID (config):', explicit);
+    return explicit;
+  }
+
+  // 2) cached JID from an earlier successful lookup
+  const cachePath = path.join(ROOT, 'channel-jid.txt');
+  if (fs.existsSync(cachePath)) {
+    const cached = fs.readFileSync(cachePath, 'utf8').trim();
+    if (cached.endsWith('@newsletter')) {
+      log('Channel JID (cache):', cached);
+      return cached;
+    }
+  }
+
+  // 3) lookup by invite code, retried because WhatsApp sometimes rejects the
+  //    first query right after pairing
   const code = String(invite).trim().replace(/^.*channel\//, '').replace(/[/?#].*$/, '');
-  if (process.env.CHANNEL_JID) return process.env.CHANNEL_JID;
-  const meta = await sock.newsletterMetadata('invite', code);
-  if (!meta || !meta.id) die('Channel nahi mila. Invite code check karein aur bot ko channel ka admin banayein.');
-  log('Channel:', meta.name || '(no name)', '->', meta.id);
-  return meta.id;
+  let lastErr;
+  for (let i = 1; i <= 4; i++) {
+    try {
+      const meta = await sock.newsletterMetadata('invite', code);
+      if (meta && meta.id) {
+        log('Channel:', (meta.name || meta.thread_metadata?.name?.text || '(no name)'), '->', meta.id);
+        fs.writeFileSync(cachePath, meta.id);
+        return meta.id;
+      }
+      lastErr = new Error('empty metadata');
+    } catch (e) {
+      lastErr = e;
+    }
+    log('Channel lookup try ' + i + ' fail:', lastErr.message, '- retry in ' + (i * 4) + 's');
+    await new Promise((r) => setTimeout(r, i * 4000));
+  }
+
+  console.error('\n====================================================');
+  console.error('Channel JID invite code se nahi mil saka (' + (lastErr && lastErr.message) + ').');
+  console.error('Hal: channel ka JID khud daalein.');
+  console.error('1) Apne channel mein koi bhi post forward/share karein ya');
+  console.error('   "node autopost.js --list" chalayein (aap ke followed channels dikhata hai)');
+  console.error('2) JID ko .env mein CHANNEL_JID=1203...@newsletter likh dein');
+  console.error('====================================================\n');
+  process.exit(1);
+}
+
+
+async function listChannels(sock) {
+  // Different Baileys builds expose different helpers; try what exists.
+  const tried = [];
+  for (const fn of ['newsletterSubscribed', 'newsletterGetSubscribed', 'getSubscribedNewsletters']) {
+    if (typeof sock[fn] === 'function') {
+      try {
+        const res = await sock[fn]();
+        const arr = Array.isArray(res) ? res : (res && res.newsletters) || [];
+        if (arr.length) {
+          console.log('\nAap ke channels:');
+          arr.forEach((n) => console.log(' -', n.name || n.thread_metadata?.name?.text || '(no name)', '=>', n.id));
+          return;
+        }
+      } catch (e) { tried.push(fn + ': ' + e.message); }
+    }
+  }
+  console.log('Channels list is Baileys build se nahi mili.', tried.join(' | '));
+  console.log('Channel ka JID kisi bhi tareeqe se (e.g. whatsapp.com/channel link + web inspector) hasil karke');
+  console.log('.env mein CHANNEL_JID=...@newsletter likh dein.');
 }
 
 /* --------------------------------- send --------------------------------- */
@@ -194,7 +255,11 @@ async function main() {
   }
 
   const sock = await connect();
-  const jid = FLAG('test') ? null : await resolveJid(sock, cfg.channelInvite);
+  if (FLAG('list')) {
+    await listChannels(sock);
+    process.exit(0);
+  }
+  const jid = FLAG('test') ? null : await resolveJid(sock, cfg.channelInvite, cfg);
 
   if (FLAG('jid')) {
     log('Channel JID mil gaya. Ab isay .env mein CHANNEL_JID ke tor par rakh sakte hain.');
