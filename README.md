@@ -7,7 +7,7 @@ Engine wahi hai jo aap ke CypherX bot mein hai (Baileys), magar ye alag chalta h
 
 1. Aap ke WhatsApp number se login hota hai (QR ya pairing code)
 2. Channel ka JID invite link se khud nikal leta hai
-3. Rozana fix waqt par (default 08:00 Asia/Karachi) `posts.json` se agla post channel mein bhej deta hai
+3. Rozana 3 waqt par (08:00, 13:00, 18:00 Asia/Karachi, yani har 5 ghante baad) `posts.json` se agla post channel mein bhej deta hai
 4. Har bheje gaye post ka record `state.json` mein rakhta hai — dobara wahi post nahi jata
 5. Queue khali ho to chup chap ruk jata hai (koi ghalat post nahi jata)
 
@@ -55,13 +55,15 @@ Phone se chalana ho (Termux) to bhi ye script theek chalti hai — is mein koi M
 
 `id` har post ka unique hona chahiye. Script hamesha tarteeb se agla unsent post uthata hai.
 
-**Rozana se zyada post chahiye?** `times` array barha dein, jaise:
+**Cadence badalni ho?** `times` array badal dein:
 
 ```json
-"times": ["08:00", "13:00", "20:00"]
+"times": ["08:00", "13:00", "18:00", "23:00"]
 ```
 
-Har slot par queue se agla post jayega (matlab 3 din ka content 1 din mein khatam ho sakta hai — queue waqt par barhate rahein).
+Upar wala 4 posts/din (har 5 ghante) karega. Har slot par queue se agla post jata hai, is liye queue ka content usi hisaab se barhana parta hai.
+
+Abhi queue mein *90 posts* hain, 3 posts/din ke hisaab se poora *30 din* chalega.
 
 ## Media (image/video) ke bare mein sach
 
