@@ -76,3 +76,34 @@ Is liye ye script filhaal sirf text ke liye set hai. Media chahiye ho to alag se
 - `state.json` — kis post kab gaya (auto banta hai)
 - `auth/` — WhatsApp session (auto banta hai, kisi ko na dein)
 - `.env` — settings (secret)
+
+## Termux (phone par chalane ka tareeqa)
+
+```bash
+pkg update -y && pkg upgrade -y
+pkg install -y git nodejs-lts
+git clone https://github.com/hamas3492/silent-reflections-autoposter.git
+cd silent-reflections-autoposter
+npm install
+
+# pehli dafa: login + channel JID
+node autopost.js --jid
+
+# test post apne number par
+node autopost.js --test
+
+# scheduler 24/7 chalao
+termux-wake-lock
+nohup node autopost.js > log.txt 2>&1 &
+
+# dekhne ke liye
+tail -f log.txt
+```
+
+**Zaroori Termux tips**
+
+1. Termux ko phone ki battery optimization se exempt karein, warna Android background process band kar deta hai
+2. `termux-wake-lock` lazmi chalayein (upar command mein hai)
+3. Band karne ke liye: `pkill -f autopost.js`
+4. `auth/` folder delete na karein, warna dobara QR scan karna padega
+5. Phone reboot hone par script khud start nahi hogi, dobara `nohup` wali line chalayein (ya Termux:Boot app use karein)
