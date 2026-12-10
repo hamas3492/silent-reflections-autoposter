@@ -1,0 +1,78 @@
+# Silent Reflections — Auto Poster
+
+WhatsApp Channel (Silent Reflections) par rozana khud-ba-khud post karne wala chhota sa Node.js script.
+Engine wahi hai jo aap ke CypherX bot mein hai (Baileys), magar ye alag chalta hai — bot ke code ko chhedta nahi.
+
+## Kya karta hai
+
+1. Aap ke WhatsApp number se login hota hai (QR ya pairing code)
+2. Channel ka JID invite link se khud nikal leta hai
+3. Rozana fix waqt par (default 08:00 Asia/Karachi) `posts.json` se agla post channel mein bhej deta hai
+4. Har bheje gaye post ka record `state.json` mein rakhta hai — dobara wahi post nahi jata
+5. Queue khali ho to chup chap ruk jata hai (koi ghalat post nahi jata)
+
+## Zaroori shart
+
+Jis WhatsApp number se aap login karenge wo **Silent Reflections channel ka admin/owner** hona chahiye.
+Warna channel mein bhejne ki ijazat nahi hogi (sirf subscribe karne wale ke tor par bhejna kaam nahi karega).
+
+## Setup (5 minute)
+
+```bash
+cd channel-autoposter
+npm install
+cp .env.example .env
+node autopost.js --jid      # pehli dafa QR scan karein, channel JID print hoga
+node autopost.js --test     # apne hi number par ek post bhej kar check karein
+node autopost.js            # scheduler chalu — chalta rahega
+```
+
+Phone se chalana ho (Termux) to bhi ye script theek chalti hai — is mein koi ML library nahi, sirf Baileys.
+
+## Rozana 24/7 chalane ke liye
+
+1. **VPS / laptop par:** `pm2 start autopost.js --name sr-autopost` (ya `nohup node autopost.js &`)
+2. **Termux par:** `termux-wake-lock` ke baad `nohup node autopost.js > log.txt 2>&1 &`
+3. Session ek dafa bana to `auth/` folder save rakhein — dobara QR nahi maangega
+
+## Commands
+
+| Command | Kaam |
+|---|---|
+| `node autopost.js` | scheduler (default) |
+| `node autopost.js --jid` | channel JID print kar ke exit |
+| `node autopost.js --now` | agla post foran bhej do |
+| `node autopost.js --test` | apne number par test post |
+| `node autopost.js --status` | queue aur last sends dikhao |
+
+## Rozana post badalna
+
+`posts.json` kholen, `posts` array mein naya object daal dein:
+
+```json
+{ "id": "sr-009", "text": "یہاں نیا پوسٹ لکھیں\n\n#SilentReflections" }
+```
+
+`id` har post ka unique hona chahiye. Script hamesha tarteeb se agla unsent post uthata hai.
+
+**Rozana se zyada post chahiye?** `times` array barha dein, jaise:
+
+```json
+"times": ["08:00", "13:00", "20:00"]
+```
+
+Har slot par queue se agla post jayega (matlab 3 din ka content 1 din mein khatam ho sakta hai — queue waqt par barhate rahein).
+
+## Media (image/video) ke bare mein sach
+
+Text posts channel mein bilkul theek jate hain. **Media bhejne ke liye Baileys mein extra patch chahiye hota hai**
+(CDN path `/newsletter/...` aur E2EE fields hatane wale changes), warna image channel mein grey/invisible aa jati hai.
+Is liye ye script filhaal sirf text ke liye set hai. Media chahiye ho to alag se patch karna padega.
+
+## Files
+
+- `autopost.js` — main script
+- `posts.json` — content queue + schedule
+- `state.json` — kis post kab gaya (auto banta hai)
+- `auth/` — WhatsApp session (auto banta hai, kisi ko na dein)
+- `.env` — settings (secret)
